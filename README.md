@@ -5,29 +5,53 @@ This documentation project serves as a starting point and reference for contribu
 Feel free to add:
 
 * scripts and tools
-* documentation about each technologies
+* documentation about each technology
 * examples
 * etc.
 
 [1]: https://invenio.readthedocs.io
 [2]: https://github.com/rero/rero-ils
 
-## Circulation
+## Getting started
 
-* [`invenio-circulation` module](circulation/invenio-circulation.md)
-* [RERO-ILS circulation module](circulation/circulation-module.md)
+New to RERO+ development? Start here:
+
+* [RERO ILS development environment installation](rero-instances/rero-ils/dev_installation.md)
+* [Coding recommendations](coding/recommendations.md)
+* [Git workflow](git-github/workflow.md) and [how to create a pull request](git-github/pull-requests.md)
 
 ## Coding
 
-* [Python](coding/python.md)
 * [General recommendations](coding/recommendations.md): imports, typing, serialization, etc.
-* [RERO ILS Debugging](coding/rero-ils-debug-specifics.md)
-* [Editor configuration](coding/editor-configurations.md)
+* [Editor configuration](coding/editor-configurations.md): commit message template, etc.
+* [RERO ILS debugging specifics](coding/rero-ils-debug-specifics.md)
+
+## Git & GitHub
+
+* [Git workflow](git-github/workflow.md): branches, deployments, contributor flow
+* [How to create a pull request](git-github/pull-requests.md)
+* [How to publish a release](rero-instances/release-publication.md) (automated with semantic-release)
+
+## RERO projects and instances
+
+* [Development environment installation (RERO ILS)](rero-instances/rero-ils/dev_installation.md)
+* [uv](rero-instances/uv.md): Python packaging and environment manager used across projects
+* [Docker](rero-instances/docker.md)
+* [`russian_dolls`](https://github.com/rero/rero-ils/blob/staging/scripts/russian_dolls): to install `ng-core` in `rero-ils-ui` and `rero-ils-ui` in `rero-ils`
+
+### ng-core
+
+* [How to check result from ng-core into RERO ILS](rero-instances/ng-core/ng-core-integration.md)
+
+### RERO ILS UI
+
+* [UI integration](rero-instances/rero-ils-ui/ui-integration.md): how to integrate UI in RERO ILS
+* [Migrate from a NodeJS version to another](interface/nvm.md#migration)
 
 ## Data
 
-* [Data graph generation](data/data-graph-generation.md): generate graph to
-  visualize data structure
+* [Data graph generation](data/data-graph-generation.md): generate a graph to
+  visualize the data structure
 * [Resource relations](data/resource-relations.md)
 
 ### Data model
@@ -54,66 +78,37 @@ All database stuff.
 * [`invenio-records-rest` module](data/invenio-records-rest.md)
 * [`invenio-search` module](data/invenio-search.md)
 
-### Git & GitHub
-
-* [git](git-github/git.md)
-* [git workflow](git-github/workflow.md)
-* [pull request creation](git-github/pull-rquests.md)
-* [How to publish a release](rero-instances/release-publication.md)
-* [How to generate a changelog](rero-instances/generate-changelog.md)
-
-### Interface
+## Interface
 
 * [invenio-assets](interface/invenio-assets.md)
 * [invenio-theme](interface/invenio-theme.md)
 * [invenio-records-ui](interface/invenio-records-ui.md)
 * [invenio-search-ui](interface/invenio-search-ui.md)
 * [nvm](interface/nvm.md)
-* [layout charter](interface/layout-charter.md)
-* [layout for document views (textual representation)](interface/layout-document-views.md)
+* [Layout charter](interface/layout-charter.md)
+* [Layout for document views (textual representation)](interface/layout-document-views.md)
 * [Organisation views layout customization](interface/org-layout-customization.md)
 
-### Invenio
+## Circulation
 
-* [invenio](invenio/invenio.md)
-* [workshop1 (2016/12/21)](invenio/workshop1.md)
+* [RERO ILS circulation module](circulation/circulation-module.md) (built on top of `invenio-circulation`)
 
-### Permissions
+## Permissions
 
 * [Permissions policy](permissions/policy.md)
 * [invenio-user-management](permissions/invenio-user.md)
-* [Generate access token](permissions/generate_oauth_token.md)
+* [Generate an access token](permissions/generate_oauth_token.md)
 
-### [RERO projects and instances](rero-instances/README.md)
-
-* [docker](rero-instances/docker.md)
-* [poetry](rero-instances/poetry.md)
-* [`russian_dolls`](https://github.com/rero/rero-ils/blob/staging/scripts/russian_dolls): to install `ng-core` in `rero-ils-ui` and `rero-ils-ui`
-  in `rero-ils`.
-
-#### [ng-core](rero-instances/README.md#ng-core)
-
-* [How to check result from ng-core into RERO ILS](rero-instances/ng-core/ng-core-integration.md)
-
-#### [RERO ILS](rero-instances/README.md#rero-ils)
-
-* [Development environment installation](rero-instances/rero-ils/dev_installation.md)
-
-#### [RERO ILS UI](rero-instances/README.md#rero-ils-ui)
-
-* [Useful commands](rero-instances/useful-commands.md)
-* [Migrate from a NodeJS version to another](interface/nvm.md#migration)
-* [UI integration](rero-instances/rero-ils-ui/ui-integration.md): how to integrate UI in RERO-ILS
-
-### Tests
+## Tests
 
 * [pytest](tests/pytest.md)
 * [cypress](tests/cypress.md)
-* RERO ILS [data for tests](tests/data-for-tests.md)
+* [Manual QA protocol (user acceptance testing)](tests/qa.md)
+* RERO ILS [data for tests](tests/data-for-test.md)
 * [Load testing](tests/load-testing/load-testing.md)
+  * [Results example](tests/load-testing/ils-test-tests-result.md)
 
-### [Translation](translations)
+## Translation
 
 * [babel](translations/babel.md)
-* [how to add a new language](translations/add-language.md)
-* [Translations Workflow](translations/translations-workflow.md)
+* [Translations workflow](translations/translations-workflow.md)

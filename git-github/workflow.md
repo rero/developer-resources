@@ -29,20 +29,13 @@ image on Docker Hub:
 
 Each deployment branch is built as needed, especially the `ils_dev` branch that
 may contain all the commits that need to be tested. On these branches, force
-pushing is not an issue, as they aren't used for development.
-
-For the production server, there are at least three branches, allowing to
-quickly revert to a precedent version: latest and two previous tags.
-
-- for [bib.rero.ch][prod]: `bib-latest`, `bib-1.4.10`, `bib-1.4.9` (for
-  example, here the latest being the `v1.4.11`), corresponding to three images
-  on Docker Hub.
+pushing is not an issue, as they aren't used for development
 
 ### Critical bug fix
 
 When a critical bug needs to be fixed as quick as possible, a branch is created
 from the last tag in production (usually the master branch), named
-`<last-tag>-fix`. This branch will contain the fix. Depending on the situation,
+`<last-tag>-fix-yyyymmdd`. This branch will contain the fix. Depending on the situation,
 then this commit will need to be added to the `staging` branch too.
 
 ### Publishing a release
@@ -56,8 +49,8 @@ Depending on breaking changes, it may be a major or a minor version.
 ## From a contributor point of view
 
 Each contributor has his or her own fork and opens a PR (pull request) using
-either the `rero-ils/staging` branch as its base, or a specific branch
-corresponding to a user story (US), such as `rero-ils/US-<name>`.
+either the `staging` branch as its base, or a specific branch
+corresponding to a user story (US), such as `US-<name>`.
 
 ### Updating your branches
 
@@ -81,7 +74,6 @@ merging:
 
 You may need to resolve conflicts.
 
-[1]: https://cli.github.com/
 [demo]: https://ils.test.rero.ch
 [dev]: https://ilsdev.test.rero.ch
 [test]: https://bib.test.rero.ch

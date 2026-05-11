@@ -47,7 +47,7 @@ Python imports can be reorganized, sorted, and changed during development. `ruff
 
 Here are some best practices about Python imports.
 
-### Usage of absolute/relative imports
+### Absolute/relative imports
 
 Python allows importing of resources using a path that is either absolute, or relative to current file. The guidelines for RERO-ILS project are defined as follows:
 
@@ -76,9 +76,7 @@ from rero_ils.modules.utils import date_string_to_utc, extracted_data_from_ref
 
 ## Python typing
 
-Introduced since Python `3.5`, [typing](https://docs.python.org/fr/3.10/library/typing.html)
-allows to specify types for variables or functions. For RERO+ projects, this
-feature is not recommended, since it doesn't add any value to the code.
+Introduced since Python `3.5`, [typing](https://docs.python.org/fr/3.10/library/typing.html) allows to specify types for variables or functions. For RERO+ projects, this feature is not recommended, since it doesn't add any value to the code.
 
 ## Data serialization
 

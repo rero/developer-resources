@@ -25,7 +25,7 @@ Just do:
 
 ```bash
 cd rero-ils
-poetry run bootstrap -t ../rero-ils-ui/rero-rero-ils-ui-0.y.0.tgz
+uv run poe bootstrap -t ../rero-ils-ui/rero-rero-ils-ui-0.y.0.tgz
 ```
 
 ## Method 2: integrate it directly to static directory
@@ -34,7 +34,7 @@ In short, it could be:
 
 ```bash
 cd rero-ils
-npm i ../rero-ils-ui/rero-rero-ils-ui-0.y.0.tgz --prefix "$(poetry run invenio shell --no-term-title -c "print('static_folder:%s' % app.static_folder)"|grep static_folder| cut -d: -f2-)" && poetry run invenio assets build
+npm i ../rero-ils-ui/rero-rero-ils-ui-0.y.0.tgz --prefix "$(uv run invenio shell --no-term-title -c "print('static_folder:%s' % app.static_folder)"|grep static_folder| cut -d: -f2-)" && uv run invenio assets build
 ```
 
 And more understandable:
@@ -44,5 +44,5 @@ cd rero-ils
 cd ../var/ils/static
 npm i ../../../rero-ils-ui/rero-rero-ils-ui-0.y.0.tgz
 cd -
-poetry run invenio assets build
+uv run invenio assets build
 ```

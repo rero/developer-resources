@@ -1,4 +1,10 @@
-# State chart
+# Circulation
+
+## Invenio-circulation
+
+`invenio-circulation` is a module used in RERO-ils to manage item loans.
+
+RERO ILS uses a specific module to develop and enhance `invenio-circulation` module. You can find documentation on RERO circulation module.
 
 :warning: See [circulation documentation](https://github.com/rero/rero-ils/blob/staging/doc/circulation/README.md)
 

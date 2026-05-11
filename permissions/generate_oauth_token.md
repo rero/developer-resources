@@ -9,12 +9,12 @@ To generate an access token for a user:
 
 ```bash
 
-poetry run invenio utils tokens_create -n name -u reroilstest@gmail.com
+uv run invenio utils tokens_create -n name -u reroilstest@gmail.com
 ```
 
 To generate pass an access token to a user:
 
 ```bash
 
-poetry run invenio utils tokens_create -n name -u reroilstest@gmail.com -t access_token
+uv run invenio utils tokens_create -n name -u reroilstest@gmail.com -t access_token
 ```

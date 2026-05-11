@@ -8,10 +8,10 @@ First install these tools on your operating system:
 * nvm
 * docker and docker-compose
 
-Then install [`uv`](https://docs.astral.sh/uv/getting-started/installation/) and Python >3.9:
+Then install [`uv`](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.14 (the version currently required by `rero-ils`):
 
 ```bash
-uv python install 3.12
+uv python install 3.14
 ```
 
 ## Preparation
@@ -32,8 +32,8 @@ git clone git@github.com:rero/ng-core.git
 ```bash
 # working directory is rero-ils project
 cd rero-ils
-# Use Python 3.12
-uv python pin 3.12
+# Use Python 3.14
+uv python pin 3.14
 # Prepare environment: python dependencies, python development tools, etc.
 uv run poe bootstrap
 # Launch Docker
@@ -60,7 +60,7 @@ First we flush RERO Docker environment:
 
 ```bash
 cd /home/user/rero/rero-ils
-docker-compose down
+docker compose down
 docker rmi `docker images|grep rero| tr -s " "| cut -d " " -f 3` --force
 docker volume prune --force
 ```
@@ -77,7 +77,7 @@ Setup it (~23 min with -d, ~13 min without):
 
 ```bash
 # -w reduces warnings, -C uses local persons and -d loads big data for deployment
-docker-compose up -d && ./docker/wait-for-services.sh && uv run poe setup -C -d
+docker compose up -d && ./docker/wait-for-services.sh && uv run poe setup -C -d
 ```
 
 And finally launch server:

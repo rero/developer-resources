@@ -26,7 +26,7 @@ Then use **bootstrap script** with this new file:
 
 ```bash
 cd path/to/rero-ils
-poetry run bootstrap -t ../rero-ils-ui/rero-rero-ils-ui-0.0.x.tgz
+uv run poe bootstrap -t ../rero-ils-ui/rero-rero-ils-ui-0.0.x.tgz
 ```
 
 ## Integrate specific branches of ng-core and rero-ils-ui in rero-ils
@@ -35,7 +35,7 @@ To integrate specific branches of ng-core and rero-ils-ui - in order to run Cypr
 
 ```bash
 cd path/to/rero-ils
-poetry run ./scripts/russian_dolls -c path/to/rero/ng-core -u path/to/rero/rero-ils-ui
+uv run ./scripts/russian_dolls -c path/to/rero/ng-core -u path/to/rero/rero-ils-ui
 ```
 
 This script must be used after the bootstrap to overwrite it, otherwise the used versions of rero-ils ui and ng-core will be the npm published ones.

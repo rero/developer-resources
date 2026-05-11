@@ -12,9 +12,10 @@ In all cases you should be in the working directory before launching any command
 
 To work on current rero-ils and rero-ils-ui with maximal compatibility, we recommend using the following version of NodeJS:
 
-- `v20.11.0`
+- NodeJS `v24.14.0`
+- npm `v11.9.0`
 
-:warning: When switching node versions in a backend application, run `poetry run invenio webpack clean`.
+:warning: When switching node versions in a backend application, run `uv run invenio webpack clean`.
 
 ## In brief
 
@@ -24,7 +25,7 @@ nvm ls
 # list all version that exists
 nvm ls-remote
 # install a specific version
-nvm install lts/dubnium
+nvm install 24
 # display current activated NodeJS version
 nvm current
 ```
