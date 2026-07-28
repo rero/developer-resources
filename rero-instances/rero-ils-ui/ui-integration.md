@@ -18,8 +18,8 @@ First, in rero-ils-ui:
 ```bash
 cd path/to/rero-ils-ui
 git checkout rero/pr/xxx
-npm install
-npm run pack
+pnpm ci
+pnpm run pack
 ```
 
 Then use **bootstrap script** with this new file:
@@ -49,9 +49,7 @@ is compatible with your local UI.
 Place [the dev proxy file](dev.proxy.conf.json) in the root of the project and run:
 
 ```bash
-ng serve --proxy-config dev.proxy.conf.json
+pnpm exec ng serve --proxy-config dev.proxy.conf.json
 ```
-
-You need Angular CLI in your environment: `npm install -g @angular/cli`
 
 Then sign in at: [http://localhost:4200/signin/](http://localhost:4200/signin/)
