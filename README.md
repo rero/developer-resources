@@ -18,7 +18,7 @@ New to RERO+ development? Start here:
 
 * [RERO ILS development environment installation](rero-instances/rero-ils/dev_installation.md)
 * [Coding recommendations](coding/recommendations.md)
-* [Git workflow](git-github/workflow.md) and [how to create a pull request](git-github/pull-requests.md)
+* [Git workflow](git-github/workflow.md) and [pull requests and code review](git-github/pull-requests.md)
 
 ## Coding
 
@@ -29,7 +29,8 @@ New to RERO+ development? Start here:
 ## Git & GitHub
 
 * [Git workflow](git-github/workflow.md): branches, deployments, contributor flow
-* [How to create a pull request](git-github/pull-requests.md)
+* [Pull requests and code review](git-github/pull-requests.md): workflow, when a
+  human review is needed, what a reviewer looks at
 * [How to publish a release](rero-instances/release-publication.md) (automated with semantic-release)
 
 ## RERO projects and instances
