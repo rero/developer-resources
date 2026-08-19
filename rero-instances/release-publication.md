@@ -63,8 +63,9 @@ the artifact:
    3. `rero-ils` / `sonar`
 2. Make sure `staging` contains everything planned for the release and that CI is
    green.
-3. **Translations**: extract the new strings and merge the translation commit
-   into `staging`. [See the translation workflow][2].
+3. **Translations**: integrate into `staging` the translations accumulated on the
+   `translations` branch (one squash commit), then immediately resync that
+   branch. [See the translations workflow][2].
 
 ## Test the release before publishing
 
@@ -105,5 +106,5 @@ Once the release is published:
 [cc]: https://www.conventionalcommits.org
 [python-semantic-release]: https://python-semantic-release.readthedocs.io
 [semantic-release]: https://semantic-release.gitbook.io
-[2]: ../translations/translations-workflow.md
+[2]: ../translations/translations-workflow.md#at-release-time
 [demo]: https://ils.test.rero.ch

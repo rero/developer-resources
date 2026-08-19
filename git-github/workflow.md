@@ -18,6 +18,14 @@ The main RERO ILS `git` repository has two main branches:
 Mostly, the PRs will be based on the default branch, that is the `staging`
 branch, except when a user story branch is used.
 
+## The `translations` branch
+
+Each main repository also has a long-lived `translations` branch: a buffer equal
+to `staging` plus the translations not yet released. It is written **only** by
+the nightly extraction workflow and by Weblate, and is squash-merged into
+`staging` once per release. Never develop on it, and never edit a translation
+file by hand. See [how translations work](../translations/translations-overview.md).
+
 ## Deployment branches
 
 Basically, there's as many branches as servers. For each branch, there's an

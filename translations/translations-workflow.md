@@ -1,154 +1,207 @@
 # Translations workflow
 
-## Introduction
+What to do day to day, and what to do at release time to integrate the
+translations. If you want to understand *why* it works this way first, read
+[how translations work](translations-overview.md).
 
-We're using weblate as a web service to help the translation process, through
-the hosted service of weblate: <https://hosted.weblate.org/projects/rero_plus>
+## Day to day
 
-For our needs, on Weblate, we have one project (named RERO+, with `rero_plus`
-as slug), with several *components*:
+### As a developer
 
-- `ng-core`.
-- `rero-ils`.
-- `rero-ils-public-search` (from the project `rero-ils-ui`).
-- `rero-ils-admin` (from the project `rero-ils-ui`).
-- `rero-ils-shared` (from the project `rero-ils-ui`).
-- `sonar`.
-- `sonar-ui`.
+1. Add the translation markers in your code, as usual. For strings that exist
+   nowhere in the code (values coming from the data), add them to
+   `<package>/manual_translations.txt`.
+1. That is all. The nightly workflow extracts them and Weblate picks them up.
 
-## The regular workflow
+You may run the extraction locally to check that your strings are collected
+(`uv run poe extract_messages` or `pnpm run extract_messages`), but **do not
+commit the result**: no file under `translations/` or `i18n/` should ever appear
+in your PR.
 
-### From a developer point of view
+### As a translator
 
-With this workflow, developers only need to add translation markers in the source code's translatable strings, or, when necessary, add string in the
-*manual translation* file.
+Translate on <https://hosted.weblate.org/projects/rero_plus>, whenever you want.
+There is nothing to announce and nothing to wait for: new strings appear by
+themselves, the day after they are merged into `staging`. See
+[tips for the translators](#tips-for-the-translators).
 
-Testing the extraction to check the code is a good idea, though. But no files
-should be modified in the translation folders and subfolders (ie
-`rero_ils/translations` or `projects/admin/src/assets/rero-ils-ui/admin/i18n`).
+Weblate batches its git commits over 24 hours, so your work reaches GitHub the
+next day at the latest. Nothing is lost in the meantime — it is stored in
+Weblate.
 
-### From the translation manager point of view
+### As the translation manager
 
-**We do not use the automatic workflow through the GitHub webhook, to avoid
-conflicts.**
+Nothing, in the normal case. Optionally, once in a while:
 
-#### Push translations
+* check that the nightly *Extract translations* workflow is green in each
+  repository;
+* check the last webhook delivery in GitHub → *Settings* → *Webhooks*
+  (`200` = success, `202` = no component matched — see
+  [the webhook return codes](weblate-configuration.md#a-webhook-delivered-in-202-is-not-a-success));
+* leave *Age of changes to commit* at **24 h**: it avoids one git commit per
+  translator keystroke.
 
-Weblate :arrow_right: Github (`translations`)
+Do **not** commit or push manually "to avoid conflicts" — conflicts are already
+impossible by construction, and clicking around in *Repository maintenance* is
+the best way to jam a repository lock.
 
-*When translations have been updated on Weblate, we commit and push them to the Github `translations` branch. This is generally done before extracting new messages or right before a release but can be done at anytime during the sprint*
+## At release time
 
-1. In the Weblate component, under `Manage`, `Repository Maintenance`: `Commit` all changes and `Push`.
-2. This creates a PR in the Github `translations` branch. `Rebase and merge` this PR.
+This is the **only manual step**, and the whole point of the release procedure is
+that it must be done **in full**: steps 5 and 6 are as important as step 4.
 
-#### Prepare a release
+> [!NOTE]
+> **Remote convention.** In the team's clones, `rero/<repo>` is the `upstream`
+> remote and `origin` is your personal fork. All the commands below target
+> `upstream` — pushing to `origin` would send the release into a fork without
+> anything warning you. Check once with `git remote -v`.
 
-Weblate :arrow_left: Github (`translations`) :arrow_left: Github (`staging`)
+Each step says who acts: 🌐 an action in the **Weblate interface**, 🖥️ a **git**
+command in a terminal. Mixing the two up is the most expensive confusion here.
 
-*when all PRs from a Release-Candidate have been merged into `staging`, we need to extract the messages and push them to Weblate so that they can be translated.*
+### 1. Flush what Weblate has pending
 
-1. Ensure that all Weblate changes have been committed and merged to `upstream/translations` ([see push translations](#push-translations)).
-1. Lock the Weblate component so that no further changes are made.
-1. Switch to your local `translations` branch and pull the changes from `upstream/translations`.
-1. Rebase this branch onto staging `git pull --rebase upstream staging`.
-1. On your local `translations`, extract the messages and check that everything looks good.
-   1. Angular projects: `npm ci` to compile the project, `npm run extract_messages` to extract the strings from the code to the master messages file.
-   2. Python projects: `uv run poe extract_messages` to extract the strings from the code to the master messages file.
-1. Update the catalog so that all langugage files are updated.
-   1. Angular projects: `npm run update_catalog --no-fuzzy-matching`
-   2. Python projects: `uv run poe update_catalog --no-fuzzy-matching`
-1. Commit with message `translations: extract messages`.
-1. Force push your local `translations` branch to upstream with `git push upstream translations -f`.
-1. Unlock the Weblate component.
-1. In Weblate, use `Maintenance` -> `Reset` to force-sync Weblate and Github.
-1. Check that the new strings have been added for translation.
-1. Inform [the translation team](https://gitter.im/rero/reroils-translations) that there are new translations available.
+**🌐 Weblate.** Component → *Repository maintenance* → **Commit**, then **Push**.
 
-Weblate :arrow_right: Github (`translations`) :arrow_right: Github (`staging`)
+By default Weblate batches translations for 24 h, so without this the
+translators' work of the day is not in git yet and would be lost by the
+squash-merge. This step is about **not losing work**, not about avoiding
+conflicts.
 
-*When the translators have finished working on the release, we can push the changes from Weblate to `translations`, then to `staging`.*
+### 2. Lock the component
 
-1. Ensure that all Weblate changes have been committed and merged to `upstream/translations` ([see push translations](#push-translations)).
-2. Lock the Weblate component so that no further changes are made.
-3. Ensure that our local `staging` is up to date with `upstream/staging`.
-4. Switch to your local `translations` branch and pull the changes from `upstream/translations`.
-5. Ensure that your `translations` branch contains all commits from `staging`: `git rebase staging`.
-6. If there are multiple translation commits, sqash them into one with `git rebase -i HEAD~4` (4 being the number of commits to sqash). See [this section](#commit-sqashing) for details.
-7. Switch to `staging` and `git rebase translations`.
-8. If everything went as expected, only your one translation commit has been added to the tree. Push upstream (`git push upstream staging`), without force push. If you can't regular push, this means your commit tree is incorrect.
-9. Force-push your local `translations` branch to `upstream:translations` so that `staging` and translations are at the same commit.
-10. In Weblate, use `Maintenance` -> `Reset` to force-sync Weblate and Github.
-11. Unlock the Weblate component to allow translators to work.
+**🌐 Weblate.** This prevents a translation from landing in the buffer
+during the release window, which is what would make the resync of step 5
+conflict. You release the lock at step 7.
 
-#### Commit sqashing
+### 3. Check that the buffer is clean
 
-Weblate creates one commit per language when pushing changes. In order to limit the number of commits created by Weblate in the repositories, translation commits are sqashed into one before being pushed back to `upstream/translations`. To simplify this process, the commit message should look like the following template:
+**🖥️ git.**
 
-```md
-translations: translate vX.X.X
-
-Translate-URL: https://hosted.weblate.org/projects/rero_plus/rero-ils/
-# Adapt this link to the component
-
-Co-Authored-by: Pascal Repond <pascal.repond@rero.ch>
-# If needed, add all contributors that specifically participated to this particular commit (optional)
+```bash
+git fetch upstream
+git log --oneline upstream/staging..upstream/translations   # what the release will absorb
 ```
 
-## Some weblate settings
+You should see only Weblate commits and `chore(i18n): extract messages` commits.
+On the Weblate side, `/api/components/rero_plus/<component>/repository/` must
+report `needs_commit: false`, `needs_push: false` and `merge_failure: null` (API
+token required).
 
-- [component/settings/version control] Merge Style: rebase.
-- [component/settings/version control] Age of changes to commit: 24 [hour].
-- [rero_/#workflow] Source language: English (United States). This sets `en_US`
-  as the source language file, in order to avoid translating it.
-- [component/settings/files]: filter: `^(?!(en_US)$).+$` (for `ng-core`,
-  `public-search`, `admin`). This is needed, as in our angular project, the
-  source language file is the same as a translated language files.
-- [component/settings/files]: filter: `^(?!(messages)$).+$` (for `sonar-ui`).
-  The same as the previous setting, but adapted to the `sonar-ui`
-  configuration.
-- on each component, [addons]:
-  - automatic translations, suggest strings for non translated strings, use
-    machine translations (deepl, weblate, weblate translation memory), with
-    80 thresold.
-  - squash git commits, per language, add contributors in the commit message,
-    copy paste the regular commit message.
-  - only for JSON based component, customize JSON output, with 2 space for
-      indentation.
+### 4. Integrate into `staging`
 
-## Troubleshooting
+**🖥️ git.**
 
-- If, for any reason, the github branch that has been defined as a weblate
-  corresponding branch (Composant settings, Version control, Repository
-  branch), has been forced push, **use the reset command either on the weblate
-  web interface, or with the `wlc` client**.
-- At leat once, changes couldn't be committed if the remote repository branch
-  moved. Apparently weblate wait until the local branch is up to date with the
-  remote branch *before* committing changes. Changes that aren't committed will
-  be lost when the local branch is going to be updated. **As a result, we use a translation dedicated branch on the remote repository (github)**.
+```bash
+git checkout staging && git pull --ff-only upstream staging
+git merge --squash upstream/translations
+git commit -m "chore: translate vX.Y.Z"          # one clean commit
+git push upstream staging
+```
+
+If the direct push is refused by a ruleset (`staging` requires a pull request
+and a linear history on some repositories), open a **pull request** with that
+single commit instead. The squash produces one commit either way, so the linear
+history requirement is satisfied.
+
+The squash collapses Weblate's per-language commits — which carry
+`Co-authored-by` trailers — into one. If you want to keep the credit, copy those
+trailers into the squash commit message, together with the component URL:
+
+```text
+chore: translate v1.2.0
+
+Translate-URL: https://hosted.weblate.org/projects/rero_plus/rero-ils/
+
+Co-authored-by: ...
+```
+
+### 5. Resync the buffer (mandatory)
+
+**🖥️ git — do it immediately after step 4.**
+
+```bash
+git fetch upstream
+git checkout translations
+git merge --no-edit upstream/staging          # fast-forward or merge, never -f
+git push upstream translations
+```
+
+This is a **git** operation; there is nothing to do in Weblate for it.
+
+### 6. Check the merge base
+
+**🖥️ git.**
+
+```bash
+git fetch upstream
+git merge-base --is-ancestor upstream/staging upstream/translations \
+  && echo "OK: healthy merge base" || echo "KO: resync not done"
+```
+
+If it prints **KO**, do not go further: redo step 5.
+
+### 7. Put Weblate back in phase
+
+**🌐 Weblate.** *Repository maintenance* → **Update**, so that the internal
+clone follows the branch (the webhook does it too), then **unlock** the
+component.
+
+If the interface stays frozen while the files in git are correct, it is a
+files ⇄ database desync: *Danger zone* → **Rescan all translation files**.
+
+### Why steps 5 and 6 are not optional
+
+`git merge --squash` brings the *content* of the buffer but records **no
+ancestry link** to it. Until the resync has happened, git believes the two
+branches diverged at the pre-release commit, and sees the whole translation work
+as "changes on the `translations` side".
+
+Reproduced on a toy repository: **without** the resync, the next nightly merge
+fails (3 unmerged paths) and the release after that breaks — *even though Weblate
+is the only actor on the language files*. **With** the resync, both pass and the
+next squash captures only the new work.
+
+Corollary: never edit a language file by hand on `staging`.
 
 ## Tips for the translators
 
-- Have a look, even shortly to the [weblate documentation][9]:
-  - Especially on [*Translating using Weblate*][10].
-- In each component, a language is the source code. It is in a darker green and
-  has a specific icon: this language should not be translated, of course.
-- On the language overview of each component, there are some links to strings
-  grouped by status: translated, to be reviewed, needing actions, and so on.
-  This is actually useful.
-- In the same spirit, once a string is selected,
-  - on the right of the editor, you may have some information: on top a
-    glossary, if any, and on the bottom links to the source code, if it can
-    help to understand the context.
-  - below the left section, there are some tabs:
-    - nearby strings, which sometimes can help have a context,
-    - other occurences, which helps to be coherent,
-    - comment,
-    - machinery, which can provide automatic suggestions,
-    - other languages, to check how this string is translated in other
-      languages,
-    - history.
+* Have a look, even shortly, at the [Weblate documentation][wl-doc], especially
+  [*Translating using Weblate*][wl-translating].
+* In each component, one language **is** the source code. It is in a darker green
+  and has a specific icon: this language should not be translated, of course.
+* On the language overview of each component, there are links to strings grouped
+  by status: translated, to be reviewed, needing action, and so on. This is
+  actually useful.
+* In the same spirit, once a string is selected:
+  * on the right of the editor, you may have some information: on top a glossary,
+    if any, and at the bottom links to the source code, if it can help to
+    understand the context;
+  * below the left section, there are some tabs:
+    * *nearby strings*, which sometimes helps to get a context,
+    * *other occurrences*, which helps to stay coherent,
+    * *comment*,
+    * *machinery*, which can provide automatic suggestions,
+    * *other languages*, to check how this string is translated elsewhere,
+    * *history*.
+* Useful filters: `is:untranslated` for what is really missing, and `check:same`
+  for the strings still showing the developer's English (the Angular components
+  historically arrived that way).
 
 ![Weblate Summary](intro_weblate.jpg)
 
-[9]: https://docs.weblate.org
-[10]: https://docs.weblate.org/en/latest/user/translating.html
+## Something went wrong
+
+See [Weblate configuration and troubleshooting](weblate-configuration.md#troubleshooting)
+— and in particular the
+[recovery checklist](weblate-configuration.md#recovery-checklist) before saying
+"it does not work".
+
+## See also
+
+* [How translations work](translations-overview.md)
+* [Weblate configuration](weblate-configuration.md)
+* [How to publish a release](../rero-instances/release-publication.md)
+
+[wl-doc]: https://docs.weblate.org
+[wl-translating]: https://docs.weblate.org/en/latest/user/translating.html

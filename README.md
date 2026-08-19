@@ -111,5 +111,9 @@ All database stuff.
 
 ## Translation
 
-* [babel](translations/babel.md)
-* [Translations workflow](translations/translations-workflow.md)
+* [How translations work](translations/translations-overview.md): extraction,
+  the `translations` branch, Weblate
+* [Translations workflow](translations/translations-workflow.md): what to do day
+  to day, and at release time
+* [Weblate configuration](translations/weblate-configuration.md): component
+  settings, traps and troubleshooting
