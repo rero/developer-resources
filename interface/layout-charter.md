@@ -1,52 +1,80 @@
 # Layout charter
 
-## 1. Guiding principles of the interface
+> [!NOTE]
+> This charter is specific to the **RERO ILS** interfaces.
 
-The Bootstrap 4 framework is used.
+Interface conventions for the RERO ILS applications.
 
-## 2. Information architecture
+## Which framework where
 
-### Header & menus
+There is no single one, and the charter predates the current split. What a project *ships* is not the whole story either — a public Jinja page ends up with Bootstrap, Tailwind and PrimeNG all at once, because it embeds an Angular bundle.
 
-Prov :
-The main navigation consists of a horizontal bar composed of different menus, which open in mouse click. In the version for small screens, this bar is grouped into a hamburger menu.
+| Project | Ships |
+| --- | --- |
+| `rero-ils`, the **Jinja** templates | **Bootstrap 4.5** + jQuery + FontAwesome, bundled by webpack from `rero_ils/theme/assets/scss/` (`theme/webpack.py`) |
+| `rero-ils-ui` → **admin**, the professional interface | **PrimeNG 21** + **Tailwind 4**, no Bootstrap |
+| `rero-ils-ui` → **public-search** | PrimeNG + Tailwind, **plus** Bootstrap — it gets its own `bootstrap_styles.scss` entry in `angular.json`, because it is embedded in the Bootstrap-based Jinja pages |
+| `ng-core`, `sonar-ui` | PrimeNG 21 + Tailwind 4, no Bootstrap |
 
-### Administration bar (administration functions)
+### What a public page actually loads
 
-### Multi-windows
+`rero_ils/theme/templates/rero_ils/page.html` declares the cascade order explicitly, then pulls in the Angular bundle before its own:
 
-Web applications: multi-windows is managed through the web browser tabs.
+```html
+<style>
+  @layer bootstrap, babel, theme, base, rero-ils-ui, primeng, utilities;
+</style>
+{{ angular_assets('@rero/rero-ils-ui/dist/public-search/browser', 'css') }}
+{{ webpack['global.css'] }}
+```
 
-## 3. Navigation and interaction
+So **Tailwind and PrimeNG do reach the backend pages** — not from the backend's own bundle, which knows nothing about them, but through the `public-search` bundle it embeds. Tailwind lands in the `base`, `theme` and `utilities` layers; Bootstrap and the theme SCSS in `bootstrap`, the lowest.
 
-### Navigation areas
+Tailwind is **prefixed**: the utilities are imported with `prefix(ui)`, so the classes are written `ui:flex`, `ui:mt-5`, `ui:text-xl` — an unprefixed `flex` is not a Tailwind class here.
+
+> [!IMPORTANT]
+> **The button section below is written for Bootstrap** (`btn btn-primary`, `btn-outline-danger`, …). Those class names apply to the Jinja templates and to `public-search`; in the **admin** interface, use the PrimeNG components and map the *intent* — outline by default, one primary action per page, red for destructive — rather than the class names.
+
+The declared layer order is also what makes the [per-organisation stylesheets](organisation-customization.md) work the way they do.
+
+Sections left aside for now — administration bar, navigation areas, input and search fields, drop-down menus, colour scheme, error handling, wait time management — are not documented yet.
+
+## Information architecture
+
+### Header and menus
+
+The main navigation is a horizontal bar made of several menus, which open on click. On small screens, the bar collapses into a hamburger menu.
+
+### Multiple windows
+
+Multiple windows are handled by the browser tabs; the application does not open windows of its own.
+
+## Navigation and interaction
 
 ### Links
 
-Internal to RERO ILS
+Internal to RERO ILS:
 
-* All internal links open in the current window.
-* When the opening of a link results in the loss of current transactions, a modal window opens and asks for confirmation.
+* all internal links open in the current window;
+* when following a link would lose the current transaction, a modal asks for confirmation.
 
-External to RERO ILS
+External to RERO ILS:
 
-* All links to another application (RERO or not) open in a new tab and are marked by a small icon, on the example of Wikipedia.
+* all links to another application — RERO or not — open in a new tab and are marked with a small icon, as Wikipedia does.
 
 ### Buttons
 
-1. Use mostly outline buttons.
-1. Except if a specific action is to be encouraged (call to action): this is a
-   primary button. Only once per page. Primary buttons are not mandatory.
-1. All destructive actions are to be red (danger).
-1. When there's enough room, use a label. An additional icon is optional.
-   :warning: In the same group of button, do not mix button with or without
-   icon.
-   Example:
-   ![Example](/interface/correct-button-outline.png)
-1. When place is scarce, use a button with an icon only. Try to [make it
-   accessible](https://developer.mozilla.org/fr/docs/Web/HTML/Element/button#Accessibilit%C3%A9)
-   Example:
-   ![Example](/interface/correct-button-icons.png)
+1. Use outline buttons by default.
+1. Unless a specific action is to be encouraged (call to action): that one is a primary button. **Only one per page**, and it is not mandatory.
+1. All destructive actions are red (danger).
+1. When there is enough room, use a label. An icon in addition is optional.
+   > [!WARNING]
+   > Within one group of buttons, do not mix buttons with and without an icon.
+
+   ![Buttons with labels](correct-button-outline.png)
+1. When room is scarce, use an icon-only button — and [make it accessible](https://developer.mozilla.org/docs/Web/HTML/Element/button#accessibility).
+
+   ![Icon-only buttons](correct-button-icons.png)
 
 <table>
     <tr>
@@ -56,7 +84,8 @@ External to RERO ILS
     </tr>
     <tr>
         <td></td>
-        <td>Usage: define the main action, only one per page if possible. Ex: save, request, delete (in delete confirmation popup)</td><td>Usage: for standard actions. Ex: edit, cancel, add</td>
+        <td>Usage: the main action, only one per page if possible. Ex: save, request, delete (in the delete confirmation popup)</td>
+        <td>Usage: standard actions. Ex: edit, cancel, add</td>
     </tr>
     <tr>
         <td>Standard</td>
@@ -70,72 +99,50 @@ External to RERO ILS
     </tr>
 </table>
 
-In general, using of Bootstrap's Outline buttons.
+A button for an *indirect* action — one that leads to an intermediate step before the action is carried out — has a label followed by an ellipsis:
 
-Buttons for indirect action, i.e. leading to an intermediate stage before the action is carried out, have a label followed by three small points
+<img src="https://user-images.githubusercontent.com/8154915/74410173-bf217f00-4e38-11ea-98b2-918857b876cd.png" alt="Indirect action button"/>
 
-<img src="https://user-images.githubusercontent.com/8154915/74410173-bf217f00-4e38-11ea-98b2-918857b876cd.png" alt="button 2" />
+Where buttons go:
 
-Location of buttons
+* buttons are placed to the right of the object they act on (delete, edit, …);
+* the save button is at the bottom right of the object concerned, in sticky position so it stays visible on an editor page, and always paired with a cancel button on its left.
 
-* The buttons are placed on the right of the objects concerned (examples: delete, edit).
-* Save button
-  * placed at the bottom right (and top right?) of the object concerned
-  * visible at any time on an editor's page: sticky position
-  * always associated with the cancel button on its left.
-<img src="https://user-images.githubusercontent.com/8154915/76735507-4ed28a00-6765-11ea-8d18-8c03ab570d5c.png" alt="button save" />
+<img src="https://user-images.githubusercontent.com/8154915/76735507-4ed28a00-6765-11ea-8d18-8c03ab570d5c.png" alt="Save and cancel buttons"/>
 
-### Input/search fields
+## Form design
 
-### Drop-down menus
+These three aspects are driven by the JSON schema of the resource — see the [JSON schema guidelines](../data-model/jsonschema.md).
 
-### Colours (for buttons and feedback infos)
-
-## 4. Form design
-
-## Help and description aspects
+### Description
 
 JSON schema field: **description**
 
-In the context of RERO ILS
+* Displayed as a tooltip when hovering over the name of a field.
+* Use it only when it is useful.
+* Goal: the user understands what goes into the field. It is simplified, in-context help.
+* For cataloguing: give the RDA toolkit extracts and the MARC equivalences.
 
-* The description is displayed as a tooltip when hovering over the name of a field with the mouse.
-* Use description only if necessary/useful
-* Objective: that the user understands the content of the field. It is a simplified help within the system.
-* For cataloguing: indicate RDA toolkit extracts and MARC equivalences.
-
-Example
 ![Description example](https://user-images.githubusercontent.com/8154915/74410509-89c96100-4e39-11ea-8225-02b3ae092ba4.png)
 
-## Placeholder
+### Placeholder
 
 JSON schema field: **placeholder**
 
-Definition
+A placeholder is the light grey text inside an input field, which disappears as soon as something is typed.
 
-* A placeholder is a text that appears inside an input field, in light gray. When text is inserted into this field, the placeholder disappears.
+* Use it only when it is useful.
+* Goal: the user knows **how**, in what form, to enter the data.
+* Use it only for examples of allowed values or of formatting.
+* Prefix it with the word "Example", so it is not mistaken for an already entered or default value.
+* For cataloguing: give examples or RDA terms when they are only recommendations. A field with a closed list of accepted values gets a drop-down menu and needs no placeholder.
 
-In the context of RERO ILS
+![Placeholder example](https://user-images.githubusercontent.com/8154915/74410602-c432fe00-4e39-11ea-9df3-e49b8b6ced10.png)
 
-* Use placeholder only if necessary/useful
-* Objective: that the user knows how, in what form, to enter the data.
-* Use the placeholder only for examples of allowed values or formatting.
-* Prefix it with the word "Example" so as not to confuse it with a value already entered or default value.
-* For cataloguing: indicate examples or RDA terms when they are only recommendations (see example below). If a field consist of a closed list of accepted values, a drop-down menu is displayed and no placeholder is needed.
-
-Examples are:
-![placeholder_example](https://user-images.githubusercontent.com/8154915/74410602-c432fe00-4e39-11ea-9df3-e49b8b6ced10.png)
-
-## Validation aspects
+### Validation messages
 
 JSON schema field: **validation / messages**
 
-Definition
+A validation message appears in red, next to the field it applies to. It can only exist if a constraint was defined in the data model — a `pattern` (e.g. e-mail), a data type (e.g. a 4-digit date) or a required field.
 
-* A validation messages appears in red close to the field it applies to. It can exist only if a constraint has been defined in the data model, like a pattern (ex: e-mail), a datatype (ex: date as 4 integer) or a required field.
-
-![validation_example](https://user-images.githubusercontent.com/8154915/75450742-a7391780-596f-11ea-965d-84751b69621b.png)
-
-## 5. Error handling and help
-
-## 6. Wait time management
+![Validation example](https://user-images.githubusercontent.com/8154915/75450742-a7391780-596f-11ea-965d-84751b69621b.png)

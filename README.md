@@ -1,119 +1,100 @@
-# Developer Resources
+# RERO+ developer resources
 
-This documentation project serves as a starting point and reference for contributors of RERO+ projects. It summarizes technologies and modules used to develop and create an [Invenio application][1], and more specifically a [RERO ILS application][2].
+Reference documentation for the contributors of the [RERO+][rero] projects: how to set up a development environment, how the team works, and the conventions shared by our [Invenio][invenio] applications and libraries.
 
-Feel free to add:
+Most of what follows applies to **every RERO+ project**. Where a page documents one project only, it says so at the top; where a convention has per-project variations, they are listed side by side.
 
-* scripts and tools
-* documentation about each technology
-* examples
-* etc.
+Each page is meant to be short and current. When a topic is better documented in the code itself — circulation state charts, end-to-end tests — this repository points there rather than duplicating it.
 
-[1]: https://invenio.readthedocs.io
-[2]: https://github.com/rero/rero-ils
+## The projects
 
-## Getting started
+| | Repositories | Shape |
+| --- | --- | --- |
+| **Applications** | [rero-ils], [sonar], [rero-mef] | Invenio instances: `uv`, `poe bootstrap`/`setup`/`server`, Docker services |
+| **Python libraries** | [rero-invenio-base], [rero-invenio-files], [rero-invenio-thumbnails], [flask-wiki] | published on PyPI, no instance to run: `uv sync` and `poe run_tests` |
+| **Angular** | [ng-core], [rero-ils-ui], [sonar-ui] | published on npm, installed into an instance's static folder |
 
-New to RERO+ development? Start here:
+They share the same tooling (`uv`, `poe`, `ruff`), the same branch model, the same release automation and the same translation loop — so almost everything on this site applies to all of them.
 
-* [RERO ILS development environment installation](rero-instances/rero-ils/dev_installation.md)
-* [Coding recommendations](coding/recommendations.md)
-* [Git workflow](git-github/workflow.md) and [pull requests and code review](git-github/pull-requests.md)
+RERO+ also maintains [invenio-sip2], which lives under the `inveniosoftware-contrib` organisation and follows the upstream Invenio conventions rather than ours.
+
+## New here?
+
+1. [Set up a development environment](setup/dev-installation.md)
+2. [Coding recommendations](coding/recommendations.md) — linting, imports, editor settings
+3. [The Invenio modules our applications are built on](coding/invenio-modules.md)
+4. [Git workflow](contributing/git-workflow.md) and [pull requests](contributing/pull-requests.md)
+
+## Setup
+
+* [Development environment](setup/dev-installation.md) — install and run an application
+* [uv and poe](setup/uv.md) — the Python and task tooling used in every project
+* [Node versions (nvm)](setup/nvm.md)
+* [Integrating the front-end](setup/ui-integration.md) — `ng-core` into `rero-ils-ui`/`sonar-ui`, and those into an application
+
+## Contributing
+
+* [Git workflow](contributing/git-workflow.md) — branches, deployments, contributor flow
+* [Pull requests and code review](contributing/pull-requests.md) — when a human review is needed, and what a reviewer looks at
+* [Publishing a release](contributing/releases.md) — automated with semantic-release, Python and Angular flavours
 
 ## Coding
 
-* [General recommendations](coding/recommendations.md): imports, typing, serialization, etc.
-* [Editor configuration](coding/editor-configurations.md): commit message template, etc.
-* [RERO ILS debugging specifics](coding/rero-ils-debug-specifics.md)
+* [Recommendations](coding/recommendations.md) — ruff, eslint, imports, typing, serialization
+* [The Invenio stack](coding/invenio-modules.md) — which module owns what, and where its documentation is
+* [Editor configuration](coding/editor-configuration.md) — commit message template and Conventional Commits cheatsheet
 
-## Git & GitHub
+## Data model
 
-* [Git workflow](git-github/workflow.md): branches, deployments, contributor flow
-* [Pull requests and code review](git-github/pull-requests.md): workflow, when a
-  human review is needed, what a reviewer looks at
-* [How to publish a release](rero-instances/release-publication.md) (automated with semantic-release)
-
-## RERO projects and instances
-
-* [Development environment installation (RERO ILS)](rero-instances/rero-ils/dev_installation.md)
-* [uv](rero-instances/uv.md): Python packaging and environment manager used across projects
-* [Docker](rero-instances/docker.md)
-* [`russian_dolls`](https://github.com/rero/rero-ils/blob/staging/scripts/russian_dolls): to install `ng-core` in `rero-ils-ui` and `rero-ils-ui` in `rero-ils`
-
-### ng-core
-
-* [How to check result from ng-core into RERO ILS](rero-instances/ng-core/ng-core-integration.md)
-
-### RERO ILS UI
-
-* [UI integration](rero-instances/rero-ils-ui/ui-integration.md): how to integrate UI in RERO ILS
-* [Migrate from a NodeJS version to another](interface/nvm.md#migration)
-
-## Data
-
-* [Data graph generation](data/data-graph-generation.md): generate a graph to
-  visualize the data structure
-* [Resource relations](data/resource-relations.md)
-
-### Data model
-
-* [Jsonschema](data/jsonschema.md): how to write a jsonschema for RERO+ apps
-* [Checklist](data/data-model-checklist.md) for implementing a new field in the data model
-
-### Database
-
-All database stuff.
-
-* [`invenio-db` module](data/invenio-db.md)
-* [`invenio-pidstore` module](data/invenio-pidstore.md)
-* [`invenio-records` module](data/invenio-records.md)
-* [Sqlalchemy](data/sqlalchemy.md)
-  * examples: [data/examples/](data/examples/)
-* [PID reservation (CLI)](data/pid-reservation.md)
-* [POST MARCXML via CURL and access token](data/post-marcxml-curl.md)
-
-### Indexing
-
-* [Elasticsearch](data/elasticsearch.md)
-* [`invenio-indexer` module](data/invenio-indexer.md)
-* [`invenio-records-rest` module](data/invenio-records-rest.md)
-* [`invenio-search` module](data/invenio-search.md)
+* [JSON schema guidelines](data-model/jsonschema.md) — how to write a schema for a RERO+ application
+* [Checklist for a new field](data-model/new-field-checklist.md)
+* [Elasticsearch](data-model/elasticsearch.md) — mappings, indexing, CLI
+* [Database migrations](data-model/database-migrations.md) — Alembic
+* [Resource relations](data-model/resource-relations.md) — what points to what *(RERO ILS)*
+* [Circulation](data-model/circulation.md) — loan and item state charts *(RERO ILS)*
+* [Reserving a range of PIDs](data-model/pid-reservation.md) *(RERO ILS)*
+* [Importing a MARCXML record](data-model/marcxml-import.md) *(RERO ILS)*
 
 ## Interface
 
-* [invenio-assets](interface/invenio-assets.md)
-* [invenio-theme](interface/invenio-theme.md)
-* [invenio-records-ui](interface/invenio-records-ui.md)
-* [invenio-search-ui](interface/invenio-search-ui.md)
-* [nvm](interface/nvm.md)
-* [Layout charter](interface/layout-charter.md)
-* [Layout for document views (textual representation)](interface/layout-document-views.md)
-* [Organisation views layout customization](interface/org-layout-customization.md)
-
-## Circulation
-
-* [RERO ILS circulation module](circulation/circulation-module.md) (built on top of `invenio-circulation`)
+* [Layout charter](interface/layout-charter.md) — buttons, links, form design *(RERO ILS)*
+* [Per-organisation customization](interface/organisation-customization.md) *(RERO ILS)*
 
 ## Permissions
 
-* [Permissions policy](permissions/policy.md)
-* [invenio-user-management](permissions/invenio-user.md)
-* [Generate an access token](permissions/generate_oauth_token.md)
+* [Permissions policy](permissions/policy.md) — identities, needs, policies and generators
+* [Users, roles and actions](permissions/users-and-roles.md)
+* [Access tokens](permissions/access-tokens.md)
 
 ## Tests
 
-* [pytest](tests/pytest.md)
-* [cypress](tests/cypress.md)
-* [Manual QA protocol (user acceptance testing)](tests/qa.md)
-* RERO ILS [data for tests](tests/data-for-test.md)
-* [Load testing](tests/load-testing/load-testing.md)
-  * [Results example](tests/load-testing/ils-test-tests-result.md)
+* [Backend tests](tests/backend-tests.md) — pytest and the `poe` tasks
+* [End-to-end tests](tests/e2e-tests.md) — Playwright *(RERO ILS)*
+* [Manual QA protocol](tests/qa-protocol.md) — user acceptance testing, in French *(RERO ILS)*
+* [Test fixture data](tests/test-fixtures.md) *(RERO ILS)*
 
-## Translation
+## Translations
 
-* [How translations work](translations/translations-overview.md): extraction,
-  the `translations` branch, Weblate
-* [Translations workflow](translations/translations-workflow.md): what to do day
-  to day, and at release time
-* [Weblate configuration](translations/weblate-configuration.md): component
-  settings, traps and troubleshooting
+* [How translations work](translations/overview.md) — extraction, the `translations` branch, Weblate
+* [Translations workflow](translations/workflow.md) — day to day, and at release time
+* [Weblate configuration](translations/weblate-configuration.md) — component settings, traps and troubleshooting
+
+## Contributing to this documentation
+
+Add scripts, tools, examples and explanations — but keep them **specific to RERO+**. Generic documentation about a third-party tool belongs in that tool's own documentation, and goes stale here.
+
+Prefer writing a page that holds for every project, and flag the exceptions, rather than writing it for one project only. If a page really is project-specific, say so in a note under its title.
+
+[rero]: https://github.com/rero
+[invenio]: https://invenio.readthedocs.io
+[rero-ils]: https://github.com/rero/rero-ils
+[sonar]: https://github.com/rero/sonar
+[rero-mef]: https://github.com/rero/rero-mef
+[rero-invenio-base]: https://github.com/rero/rero-invenio-base
+[rero-invenio-files]: https://github.com/rero/rero-invenio-files
+[rero-invenio-thumbnails]: https://github.com/rero/rero-invenio-thumbnails
+[invenio-sip2]: https://github.com/inveniosoftware-contrib/invenio-sip2
+[flask-wiki]: https://github.com/rero/flask-wiki
+[ng-core]: https://github.com/rero/ng-core
+[rero-ils-ui]: https://github.com/rero/rero-ils-ui
+[sonar-ui]: https://github.com/rero/sonar-ui

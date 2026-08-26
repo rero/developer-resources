@@ -1,136 +1,142 @@
-# RERO ILS permissions policy
+# Permissions policy
 
-## Roles VS Policies
+The first half of this page — identities, needs, policies and generators — is the Invenio permission model, and holds for any RERO+ application. The examples come from **RERO ILS**, which has the most elaborate implementation.
 
-At first, RERO ILS used a custom permissions system based on user roles. Now, the
-permissions use invenio-record-permissions' `Policy`.
+RERO ILS originally restricted actions to **roles**. It now restricts them to **actions**, through the `Policy` mechanism of `invenio-records-permissions`.
 
-- Allows more flexibility for managing/attributing permissions.
-- Works with native `flask` notions (Permissions, Need).
-- Will work in case of a migration to `invenio-record-resource`.
+* finer-grained permissions, and customisable per installation;
+* built on the native Flask notions (`Permission`, `Need`);
+* compatible with a future migration to `invenio-records-resources`.
 
-So, "librarian" and "system librarian" roles are replaced with multiple permissions:
-
-- pro_read_only
-- pro_acquisition_manager
-- pro_catalog_manager
-- pro_circulation_manager
-- pro_library_administrator
-- pro_user_manager
-- pro_full_permissions
+The "librarian" and "system librarian" roles were replaced by a set of professional roles — see [users and roles](users-and-roles.md) for the current list (`pro_read_only`, `pro_catalog_manager`, `pro_circulation_manager`, …).
 
 ## Identity
 
-A Flask application allows access to the `Identity` of the connected (or not) user. This `Identity` has an attribute (provides) that references a series of `Need` provided by this identity.
+Flask exposes the `Identity` of the current user (`flask.g.identity`). Its `provides` attribute holds the set of `Need` this identity carries.
 
-The permissions management via flask is based on the intersection between the `Need` requested by a `Permission` and the `Need` provided by an `Identity`. If the intersection of these 2 sets is not empty, then the permission is considered validated.
+A `Permission` is validated when the intersection between the `Need` it requires and the `Need` the identity provides is **not empty**.
 
-!!! So it is an **OR** condition that is used. There is no real way to play with **AND** conditions based on Flask permissions. There is no way to say that you need 2 `Needs` together.
+> [!IMPORTANT]
+> It is therefore an **OR** condition. There is no way, with Flask permissions, to require two `Need` *together*.
 
-When no user is logged in, the returned identity is 'AnonymousUser'. This identity has a special `Need`:
+Anonymous:
 
 ```python
-from flask import g
-print(g.identity)
->>> <AnonymousIdentity provides={
-        Need(method='system_role', value='any_user')
-    }>
+>>> from flask import g
+>>> g.identity
+<AnonymousIdentity provides={
+    Need(method='system_role', value='any_user')
+}>
 ```
 
-Once the user is logged in, th identity has another `Need`:
+Logged in:
 
 ```python
-login_user(patron_martigny.user)
-print(g.identity)
->>> <Identity id="1" provides={
-        Need(method='system_role', value='any_user'),
-        Need(method='system_role', value='authenticated_user'), 
-        Need(method='id', value=1)
-    }>
+>>> login_user(patron_martigny.user)
+>>> g.identity
+<Identity id="1" provides={
+    Need(method='system_role', value='any_user'),
+    Need(method='system_role', value='authenticated_user'),
+    Need(method='id', value=1)
+}>
 ```
 
-Thanks to flask's signals,we can add any `Need` subclass to this list:
+Invenio already fills the identity with the `Need` derived from the user id and their roles (`Need(method='role', value='patron')`). Any other `Need` can be added through the Flask-Principal signal:
 
 ```python
-from flask_principal import identity_loaded, identity_changed
+from flask_principal import identity_loaded
 
 @identity_loaded.connect
 def on_identity_loaded(sender, identity):
-   user = load_custom_data(current_user)
-   if user.has_blue_eyes:
+    user = load_custom_data(current_user)
+    if user.has_blue_eyes:
         identity.provides.add(Need('eye-color', 'blue'))
-   identity.provides.add(Need('age', user.age))
+    identity.provides.add(Need('age', user.age))
 ```
 
-Invenio/flask already fills this Identiy with specific `Needs` related to the user's id and roles.
+This is how RERO ILS injects `OrganisationNeed`, `LibraryNeed` and `OwnerNeed`, which the generators below rely on.
+
+## Policy and generators
+
+A `Policy` lists the actions that can be performed on a resource, and who can perform them. Actions are named `can_<action>`; each is a list of `Generator`.
+
+Base class in `rero_ils/modules/permissions.py`, where **everything is denied by default**:
 
 ```python
-..., Need(method='id', value=1), Need(method='role', value='patron')
+class RecordPermissionPolicy(_RecordPermissionPolicy):
+    can_search = [Disable()]
+    can_read = [Disable()]
+    can_create = [Disable()]
+    can_update = [Disable()]
+    can_delete = [Disable()]
+    can_read_files = [Disable()]
+    can_update_files = [Disable()]
 ```
 
-## Policy
-
-A `Policy` lists the actions that can be performed on a resource and who can perform them. The actions can be defined at will using the notation `can_<action_name>`. (we could have a permission, can_download, can_take_holiday, can_eat_candy, ...)
-
-For each action, we define a list of `Generators` (Permissions) to specify who has access to this action.
-
-Each `Generator`, can implement 3 methods :
-
-- `needs()`: A list of needs allowing access to the resource.
-  - if no `need` is returned -> access denied because the intersection between the `needs` of the permissions and the `needs` of the user == 0.
-  - if at least one `need` of this list is provided to the identity of the connected user, it is valid. Condition **OR** !!!
-- `exclude()`: a list of `needs` that deny access to the resource.
-  - if only one of these `needs` is provided by the identity of the connected user, the Generator/permission will be denied. **The `exclude` always takes precedence over the `needs`!**
-- `query_filter()` : TBD.
-
-## ActionNeed and RoleActionAccess
-
-Flask has a specific implementation of `Need` specific called `ActionNeed`.
-Invenio proposes a mechanism that links a user role with an `ActionNeed` and a translation mechanism `ActionNeed` --> `RoleNeed|UserNeed`
-
-The relationship between an action and a role/user is stored in DB in tables linked to the `invenio-access` module.
-Thus, we can specify that **RoleA** has access to the **ReadRessourceX** action, that **User#1** does not have access to the **WriteRessourceY** action, ...
-
-### Implementation in RERO ILS
-
-- Each resource will have/implement 5 actions related to CRUD: search, get, create, update, delete.
-- Each resource will have an implementation of a `Policy` that uses these actions to give access or not to this action.
-
-### Yes, but what is `RestrictedByOrganization`?
-
-Some actions should only be possible if the resource you want to update is in the same organization as the current_user... OK but how do we know that? Well, we use a `Need` !!!
+Each resource implements its own policy in `<module>/permissions.py`:
 
 ```python
+class ItemPermissionPolicy(RecordPermissionPolicy):
+    can_search = [AllowedByAction(search_action)]
+    can_read = [AllowedByAction(read_action)]
+    can_create = [AllowedByActionRestrictByManageableLibrary(create_action)]
+    can_update = [AllowedByActionRestrictByManageableLibrary(update_action)]
+    can_delete = [AllowedByActionRestrictByManageableLibrary(delete_action)]
+```
+
+A `Generator` may implement three methods:
+
+* `needs()` — the `Need` that grant access. An empty list means **denied** (empty intersection). One matching `Need` is enough: **OR**.
+* `excludes()` — the `Need` that deny access. A single match denies, and **`excludes` always wins over `needs`**.
+* `query_filter()` — restricts what a search returns.
+
+### The generators of RERO ILS
+
+| Generator | Grants the action when… |
+| --- | --- |
+| `AllowedByAction` | the user has the `ActionNeed` |
+| `AllowedByActionRestrictByOrganisation` | …and the record belongs to their organisation |
+| `AllowedByActionRestrictByManageableLibrary` | …and the record belongs to a library they manage |
+| `AllowedByActionRestrictByOwnerOrOrganisation` | …and, for a patron, the record is their own; for a librarian, it belongs to their organisation |
+| `DisallowedIfRollovered` | denies on a rollovered acquisition record |
+| `DisallowedByOrderStatus` | denies depending on the status of the order |
+
+The restricting ones follow the same pattern: check the `Need` derived from the record, and return an empty list — hence *denied* — if the identity does not provide it.
+
+```python
+class AllowedByActionRestrictByOrganisation(AllowedByAction):
+    """Allow if the user and the record have the same organisation."""
+
     def needs(self, record=None, *args, **kwargs):
-        """Allows the given action filter by organisation.
-
-        :param record: the record to check.
-        :param kwargs: extra arguments.
-        :returns: a list of Needs to validate access.
-        """
         if record:
-            # Check if the record organisation match an ``OrganisationNeed``
             required_need = OrganisationNeed(record.organisation_pid)
             if required_need not in g.identity.provides:
                 return []
         return super().needs(record, **kwargs)
 ```
 
-That's all well and good, but the identity doesn't provide any `OrganizationNeed`, so this permission will always fail (because it returns an empty array). Well, just add it to the identity!
+This only works because `OrganisationNeed` is added to the identity at login — without it, the generator would always deny.
 
-## What about interactions with the UI
+## ActionNeed and the role ⇄ action link
 
-Nothing changes for the moment.
-Permissions are currently checked using an API (`/permissions/<route_name>/[<ressource_pid>]`), this API doesn't change and returns exactly the same as before because it's still based on the permissions defined for each resource in the configuration file.
+Flask-Principal provides `ActionNeed`, a `Need` subclass. Invenio links a role (or a user) to an `ActionNeed` and stores the relation in the database, through `invenio-access`. So one can state that **RoleA** has access to the **ReadResourceX** action, that **User#1** does not, and so on.
 
-TODO: Document the UI interactions as implemented.
+In RERO ILS:
 
-## Conclusion
+* each resource implements at least the five CRUD actions: `search`, `read`, `create`, `update`, `delete`;
+* the role ⇄ action links are created during `poe setup`, by `rero_ils/modules/cli/fixtures.py`.
 
-We no longer restrict actions to roles but to actions. The actions that are linked to roles via a CLI command during `setup` (<https://github.com/zannkukai/rero-ils/blob/zan-organisation-permissions/rero_ils/modules/cli/fixtures.py#L81-L105>)
+See [users and roles](users-and-roles.md) for the `invenio access` commands.
 
-- The 'fine' management of permissions is facilitated.
-- Customization of permissions would be possible (future US)
-- 5 actions for each resource minimum.
-- API operations are only restricted on actions and possibly filtered on an attribute of the record (organization, library, owner, ...)
-- easy integration with `invenio-record-ressource`.
+## What the interface sees
+
+The professional interface never re-implements the rules: it asks the API.
+
+| Route | Returns |
+| --- | --- |
+| `/api/permissions/<route_name>` | `list` and `create` for a resource |
+| `/api/permissions/<route_name>/<record_pid>` | plus `read`, `update`, `delete` for that record |
+| `/api/permissions/by_role?role=<role>` | all the permissions of one or more roles (`role=all` for every role) |
+| `/api/permissions/by_patron/<patron_pid>` | all the permissions of one patron |
+
+The answer is computed from the same policies, so the buttons the UI displays and what the API actually authorises cannot drift apart.
