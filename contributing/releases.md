@@ -4,7 +4,7 @@ Releases of the RERO+ projects are **automated** with [semantic-release]. You no
 
 Two flavours share the exact same principle, and **every RERO+ project is on one of them**:
 
-* **Python** — `rero-ils`, `sonar`, `rero-mef`, `rero-invenio-base`, `rero-invenio-files`, `rero-invenio-thumbnails` and `flask-wiki` use [python-semantic-release] (`[tool.semantic_release]` in `pyproject.toml`, with a `release.yml` workflow).
+* **Python** — `rero-ils`, `sonar`, `rero-mef`, `rero-invenio-base`, `rero-invenio-files`, `rero-invenio-thumbnails` and `flask-wiki` use [python-semantic-release] (`[tool.semantic_release]` in `pyproject.toml`, with a `release.yml` workflow running `uvx` so that python-semantic-release is not needed in the projects dependency trees).
 * **Angular** — `ng-core`, `rero-ils-ui`, `sonar-ui` use [semantic-release] (`.releaserc.json`).
 
 ## The mechanism
