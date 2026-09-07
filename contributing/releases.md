@@ -44,7 +44,7 @@ Publishing the GitHub Release then triggers the **publish** workflow that ships 
    2. `rero-ils-ui` / `sonar-ui`
    3. the applications: `rero-ils`, `sonar`, `rero-mef`
 2. Make sure `staging` contains everything planned for the release and that CI is green.
-3. **Translations**: integrate into `staging` the translations accumulated on the `translations` branch (one squash commit), then immediately resync that branch. [See the translations workflow][2].
+3. **Translations**: integrate into `staging` the translations accumulated on the `translations` branch (one squash commit), then immediately reset that branch onto `staging`. [See the translations workflow][2].
 
 ## Test the release before publishing
 

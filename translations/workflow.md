@@ -29,7 +29,7 @@ Do **not** commit or push manually "to avoid conflicts" — conflicts are alread
 
 ## At release time
 
-This is the **only manual step**, and the whole point of the release procedure is that it must be done **in full**: steps 5 and 6 are as important as step 4.
+This is the **only manual step**, and the whole point of the release procedure is that it must be done **in full**: steps 5 to 7 are as important as step 4.
 
 > [!NOTE]
 > **Remote convention.** In the team's clones, `rero/<repo>` is the `upstream` remote and `origin` is your personal fork. All the commands below target `upstream` — pushing to `origin` would send the release into a fork without anything warning you. Check once with `git remote -v`.
@@ -44,7 +44,7 @@ By default Weblate batches translations for 24 h, so without this the translator
 
 ### 2. Lock the component
 
-**🌐 Weblate.** This prevents a translation from landing in the buffer during the release window, which is what would make the resync of step 5 conflict. You release the lock at step 7.
+**🌐 Weblate.** This prevents a translation from landing in the buffer during the release window.
 
 ### 3. Check that the buffer is clean
 
@@ -70,7 +70,7 @@ git push upstream staging
 
 If the direct push is refused by a ruleset (`staging` requires a pull request and a linear history on some repositories), open a **pull request** with that single commit instead. The squash produces one commit either way, so the linear history requirement is satisfied.
 
-The squash collapses Weblate's per-language commits — which carry `Co-authored-by` trailers — into one. If you want to keep the credit, copy those trailers into the squash commit message, together with the component URL:
+The squash collapses Weblate's per-language commits — which carry `Co-authored-by` trailers — into one. Step 5 then removes those commits from git, so **this message is the only place the credit survives**: copy the trailers into it, together with the component URL:
 
 ```text
 chore: translate v1.2.0
@@ -80,44 +80,56 @@ Translate-URL: https://hosted.weblate.org/projects/rero_plus/rero-ils/
 Co-authored-by: ...
 ```
 
-### 5. Resync the buffer (mandatory)
+### 5. Reset the buffer onto `staging` (mandatory)
 
 **🖥️ git — do it immediately after step 4.**
+
+The buffer is rewritten so that it *is* `staging`: healthy merge base, and a history that never spans more than one release cycle. This is the only force-push `translations` ever receives.
 
 ```bash
 git fetch upstream
 git checkout translations
-git merge --no-edit upstream/staging          # fast-forward or merge, never -f
-git push upstream translations
+git reset --hard upstream/staging
+git push --force-with-lease upstream translations
 ```
 
-This is a **git** operation; there is nothing to do in Weblate for it.
+Nothing is lost, because the squash-merge of step 4 already put the whole content of the buffer into `staging` — and because the lock of step 2 kept anything new from landing since. `--force-with-lease` rather than `--force`: if Weblate or the nightly extraction pushed in the meantime, the push is refused instead of overwriting it, and you start again from the `fetch`.
 
-### 6. Check the merge base
+This is a **git** operation; the Weblate side of it is step 7.
+
+### 6. Check that the buffer is in phase
 
 **🖥️ git.**
 
 ```bash
 git fetch upstream
-git merge-base --is-ancestor upstream/staging upstream/translations \
-  && echo "OK: healthy merge base" || echo "KO: resync not done"
+[ "$(git rev-parse upstream/staging)" = "$(git rev-parse upstream/translations)" ] \
+  && echo "OK: buffer identical to staging" || echo "KO: reset not done"
 ```
+
+The same commit on both refs, so the next nightly merge is a plain fast-forward.
 
 If it prints **KO**, do not go further: redo step 5.
 
 ### 7. Put Weblate back in phase
 
-**🌐 Weblate.** *Repository maintenance* → **Update**, so that the internal clone follows the branch (the webhook does it too), then **unlock** the component.
+**🌐 Weblate.** *Repository maintenance* → **Reset**, then **unlock** the component.
+
+**Reset, not Update.** Step 5 rewrote the branch, so Weblate's internal clone still holds commits that no longer exist on the remote; an Update would try to rebase them onto the new tip and can end in a merge failure. Reset drops them and hard-resets the clone onto the remote — lossless here, since steps 1 and 2 left nothing pending and the content is the one Weblate already had.
 
 If the interface stays frozen while the files in git are correct, it is a files ⇄ database desync: *Danger zone* → **Rescan all translation files**.
 
-### Why steps 5 and 6 are not optional
+### Why steps 5 to 7 are not optional
 
-`git merge --squash` brings the *content* of the buffer but records **no ancestry link** to it. Until the resync has happened, git believes the two branches diverged at the pre-release commit, and sees the whole translation work as "changes on the `translations` side".
+`git merge --squash` brings the *content* of the buffer but records **no ancestry link** to it. Until the buffer has been put back in phase, git believes the two branches diverged at the pre-release commit, and sees the whole translation work as "changes on the `translations` side".
 
-Reproduced on a toy repository: **without** the resync, the next nightly merge fails (3 unmerged paths) and the release after that breaks — *even though Weblate is the only actor on the language files*. **With** the resync, both pass and the next squash captures only the new work.
+Reproduced on a toy repository: **without** that step, the next nightly merge fails (3 unmerged paths) and the release after that breaks — *even though Weblate is the only actor on the language files*. **With** it, both pass and the next squash captures only the new work.
 
 Corollary: never edit a language file by hand on `staging`.
+
+### Why a reset rather than a merge
+
+`git merge --no-edit upstream/staging` on the buffer repairs the merge base just as well and needs no force-push and it produces the same tree — after step 4, `staging` already contains every byte of the buffer. The two differ only in the history they leave behind, and the merge's accumulates without bound: one merge commit per release, every nightly `chore(i18n): extract messages`, every Weblate `chore(l10n): update translation files`, and one merge commit per night that `staging` moved. All of it permanent, drawn in every `--all` graph view next to the branches people actually read, and fetched by every new clone. The reset caps that at one release cycle.
 
 ## Tips for the translators
 

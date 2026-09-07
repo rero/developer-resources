@@ -14,7 +14,7 @@ Most PRs are based on the default branch, that is `staging`, except when a user 
 
 ## The `translations` branch
 
-The five repositories plugged into Weblate — `rero-ils`, `sonar`, `rero-ils-ui`, `sonar-ui`, `ng-core` — also have a long-lived `translations` branch: a buffer equal to `staging` plus the translations not yet released. It is written **only** by the nightly extraction workflow and by Weblate, and is squash-merged into `staging` once per release. Never develop on it, and **never edit a translation file by hand**. See [how translations work](../translations/overview.md).
+The five repositories plugged into Weblate — `rero-ils`, `sonar`, `rero-ils-ui`, `sonar-ui`, `ng-core` — also have a long-lived `translations` branch: a buffer equal to `staging` plus the translations not yet released. It is written **only** by the nightly extraction workflow and by Weblate, and is squash-merged into `staging` once per release, then reset onto `staging` right after — so its history never spans more than one release cycle. Never develop on it, and **never edit a translation file by hand**. See [how translations work](../translations/overview.md).
 
 ## Deployment branches
 

@@ -15,7 +15,7 @@ Nobody extracts messages by hand any more, and no developer ever commits a trans
 | **CI** (GitHub Actions) | the **template** — the list of source strings | the language files |
 | **Weblate** | the **language files** — one per language | the template |
 
-The two actors touch **disjoint sets of files**, so a CI ⇄ Weblate conflict is *impossible by construction* — as long as the release procedure is carried out to the end (see [why the resync is mandatory](workflow.md#why-steps-5-and-6-are-not-optional)).
+The two actors touch **disjoint sets of files**, so a CI ⇄ Weblate conflict is *impossible by construction* — as long as the release procedure is carried out to the end (see [why the last steps are mandatory](workflow.md#why-steps-5-to-7-are-not-optional)).
 
 ## The `translations` branch
 
@@ -26,8 +26,9 @@ translations = staging + the translations not yet released
 ```
 
 * Weblate is connected to `translations`, **never** to `staging`.
-* The branch is **never rebased, never force-pushed** and is deliberately **not protected**: both Weblate and the CI must be able to push to it.
-* It is **squash-merged** into `staging` once per release.
+* The branch is **never rebased** and is deliberately **not protected**: both Weblate and the CI must be able to push to it.
+* It is **squash-merged** into `staging` once per release, then **reset onto `staging`** — the only force-push it ever receives ([step 5](workflow.md#5-reset-the-buffer-onto-staging-mandatory)).
+* Its history therefore never spans more than one release cycle. Outside that single step, a force-push on the buffer is a mistake: [it costs Weblate its pending changes](weblate-configuration.md#troubleshooting).
 
 ## The loop
 
@@ -40,13 +41,13 @@ flowchart TD
     wl --> tr["Translators<br/>translate the new strings"]
     tr -->|"1 commit per language<br/>language files only"| buffer
     buffer -->|"release: git merge --squash<br/>= 1 commit in staging"| staging
-    staging -->|"resync immediately after<br/>(mandatory)"| buffer
+    staging -->|"reset onto staging immediately after<br/>(mandatory)"| buffer
 
     style dev fill:#e8f4ea,stroke:#4c8c5a,color:#16201d
     style tr fill:#e8f4ea,stroke:#4c8c5a,color:#16201d
 ```
 
-Only the last two arrows — the ones labelled *release* and *resync* — are done by a human, once per release. Everything above them happens on its own.
+Only the last two arrows — the ones labelled *release* and *reset* — are done by a human, once per release. Everything above them happens on its own.
 
 ## What "extraction" actually does
 

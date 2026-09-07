@@ -44,7 +44,7 @@ Useful corollary: with this topology **a push on `staging` always returns `202`*
 * *Repository* and *Repository push URL* = `git@github.com:rero/<repo>.git` · *Branch* = `translations` · *Push branch* = empty.
 * ☑ *Push on commit* · ☑ *Lock on error* · *Merge style* = **Rebase** (internal only, it does not rewrite the remote).
 * *Age of changes to commit* = **24 h**.
-* ✗ **NOT** *Squash Git commits* — cleanliness comes from the release squash-merge, and the add-on destabilizes the merges and holds locks.
+* ✗ **NOT** *Squash Git commits* — cleanliness comes from the release squash-merge and the reset that follows it, and the add-on destabilizes the merges and holds locks.
 * ✗ **NOT** *Add missing languages* on the Angular components: it would propagate the languages of the other `rero_plus` components and create files the application does not serve.
 * Project → ☑ *Enable hooks*.
 * Source language = **English (United States)**, so that `en_US` is the source file and is not offered for translation.
@@ -111,7 +111,7 @@ jobs:
 
 The `origin` remote in the YAML is correct even though the team's clones use `upstream`: a GitHub Actions checkout has a single remote, named `origin`, which already points at `rero/<repo>`.
 
-Finally, align the buffer once: `git push upstream upstream/staging:translations` (fast-forward if `translations` is an ancestor of `staging`, otherwise `--force-with-lease` followed by a *Reset* on the Weblate side).
+Finally, align the buffer once: `git push upstream upstream/staging:translations` (fast-forward if `translations` is an ancestor of `staging`, otherwise `--force-with-lease` followed by a *Reset* on the Weblate side). This is the same operation as [step 5 of the release](workflow.md#5-reset-the-buffer-onto-staging-mandatory), which repeats it at every release — as there, Commit + Push and lock the component first.
 
 ### Signal of a complete loop
 
@@ -130,7 +130,7 @@ Translating **all** the strings tests nothing: with no empty string to remove, t
 
 | Symptom | Real cause | Fix |
 | --- | --- | --- |
-| Conflict on the language files during the nightly merge, with no human edit | The release resync was skipped: stale merge base after the squash-merge. | [Steps 5-6 of the release](workflow.md#5-resync-the-buffer-mandatory). Check with `git merge-base --is-ancestor upstream/staging upstream/translations`. |
+| Conflict on the language files during the nightly merge, with no human edit | The buffer was not reset at the last release: stale merge base after the squash-merge. | [Steps 5-6 of the release](workflow.md#5-reset-the-buffer-onto-staging-mandatory). Check with `git merge-base --is-ancestor upstream/staging upstream/translations`. |
 | "Template language (messages) does not match source language (en_US)!" when saving the template | The template is inside the filemask, so Weblate derives the language code `messages` from it. | [Move the template out of the mask](#the-template-cannot-live-inside-the-filemask). The *Language filter* does not fix this. |
 | The *Remove blank strings* / *Cleanup translation files* add-ons are not in the list | Both inherit from `BaseCleanupAddon`, whose `can_install()` requires `component.has_template()`. An empty *Monolingual base language file* hides them. | Fill in the template field, save: the add-ons appear. |
 | Blank labels in the Angular interface after a partial translation | Weblate writes `"key": ""` for an untranslated string, and `ngx-translate` only falls back to the source when the value is `undefined`. | Add-on *Remove blank strings*: the key is dropped, `ngx-translate` then returns the key, i.e. the English. |
@@ -139,13 +139,13 @@ Translating **all** the strings tests nothing: with no empty string to remove, t
 | Push refused, or hangs on authentication | The `weblate` account (`hosted@weblate.org`) is not a Write collaborator. | Add it with **Write** (through a team). No separate deploy key needed. |
 | Unstable merges, dirty history | The *Squash Git commits* add-on is installed. | Do **not** install it. Cleanliness comes from the release squash-merge. |
 | A string is in the files but absent from the interface | Files up to date but database not reloaded = file ⇄ DB desync. | *Danger zone* → **Rescan all translation files**. |
-| The branch Weblate follows was force-pushed | Weblate waits for its local branch to be up to date with the remote *before* committing, so pending changes would be lost. | *Repository maintenance* → **Reset** (web interface or the `wlc` client). This is also why we never force-push `translations`. |
+| The branch Weblate follows was force-pushed | Weblate waits for its local branch to be up to date with the remote *before* committing, so pending changes would be lost. | *Repository maintenance* → **Reset** (web interface or the `wlc` client). Expected as [step 7 of the release](workflow.md#7-put-weblate-back-in-phase), where steps 1-2 guarantee nothing is pending. Outside that window, a force-push on `translations` is a mistake: Commit + Push and lock the component **first**, or the day's translations are gone. |
 | The git push-back does not happen immediately | *Age of changes to commit* = 24 h: Weblate batches its commits. | Fine in production. To test, lower it (e.g. 1 h), or *Repository maintenance* → Commit + Push. |
 | A huge first Weblate commit rewriting all the language files | One-off normalization to the Weblate format. | Expected and healthy. Let it push; there is no format churn afterwards. It can be tiny — on `sonar-ui`, a final newline on 4 files out of 7. |
 | "N pending units (N skipped because of errors)" in *Repository status* | `errors_skipped` does not mean "error in progress": these are changes whose commit attempt failed, put in quarantine. The quarantine lifts when the repository revision changes, when the Weblate version changes, or after a week (`_apply_retry_filter`). The displayed count can therefore be stale, inherited from a misconfiguration window already fixed. | Read the number: `N = strings × languages` points at a global failure (config), not a per-string one. Commit once more and see whether it drops to 0 — the revision having changed, the quarantine is lifted. If it persists, it is an active failure: *Diagnostics* tab. |
 
 > [!TIP]
-> Do not run **Reset** or **Rescan** out of superstition: keep them for an actual symptom. If the counters are already right and the internal clone is on the right commit, they change nothing and can hold a lock.
+> Do not run **Reset** or **Rescan** out of superstition: keep them for an actual symptom. If the counters are already right and the internal clone is on the right commit, they change nothing and can hold a lock. The one scheduled exception is the **Reset** of [step 7 of the release](workflow.md#7-put-weblate-back-in-phase), required because step 5 rewrote the branch.
 
 ## Debug toolbox
 
@@ -177,7 +177,7 @@ python3 -c "import json,glob;[print(f, sum(1 for v in json.load(open(f)).values(
 
 Before saying "it does not work", in this order:
 
-1. `git merge-base --is-ancestor upstream/staging upstream/translations` — was the resync of the last release done?
+1. `git merge-base --is-ancestor upstream/staging upstream/translations` — was the buffer reset ([step 5](workflow.md#5-reset-the-buffer-onto-staging-mandatory)) at the last release?
 1. Is the last webhook delivery a `200` and not a `202`? ([`202` = no component matched](#a-webhook-delivered-in-202-is-not-a-success))
 1. Is the project's *Enable hooks* checked?
 1. Is *Repository push URL* filled in? (otherwise "Push is turned off")
