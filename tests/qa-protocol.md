@@ -5,19 +5,12 @@
 
 **Objectif** : Vérifier le bon fonctionnement de toutes les interfaces utilisateur face à une mise à jour (Angular, dépendances, refactoring). Ce protocole couvre ce que les tests unitaires backend ne couvrent pas : l'affichage, les interactions, les mises à jour de listes, les formulaires, les retours visuels.
 
-**Prérequis** : Environnement de test avec données de démonstration (fixtures RERO ILS). Comptes disponibles : visiteur anonyme, lecteur, bibliothécaire de succursale, bibliothécaire système, admin.
-
 **Convention** :
 
 - `- [ ]` — une case à cocher par étape, numérotée
 - ⚠️ — point souvent raté lors de migrations, vérifier attentivement
 - 🔒 — nécessite un rôle spécifique
 - 🔄 — vérifier que la liste/vue se met à jour **sans rechargement manuel de la page**
-
-> [!IMPORTANT]
-> **Pour cocher les cases en cliquant dessus, copiez ce protocole dans une issue GitHub.** Dans un fichier `.md` affiché sur github.com, les cases sont rendues mais **désactivées** : GitHub ne les rend interactives que là où il peut enregistrer le résultat — une issue, une pull request ou un commentaire.
->
-> En pratique, pour une campagne de QA : ouvrez une issue par campagne, collez-y le contenu de ce fichier, et l'équipe coche au fur et à mesure. La progression (`12/269`) s'affiche alors automatiquement dans la liste des issues.
 
 ---
 
@@ -45,7 +38,7 @@
 
 - [ ] **1.1.1** Login avec identifiants valides → redirection vers page d'accueil
 - [ ] **1.1.2** Login avec identifiants invalides → message d'erreur affiché
-- [ ] **1.1.3** Logout → session terminée, redirection vers login
+- [ ] **1.1.3** Logout → session terminée, redirection vers page d'accueil
 - [ ] **1.1.4** ⚠️ Accès direct à une URL protégée sans session → redirection login, puis retour à l'URL d'origine
 - [ ] **1.1.5** Session expirée : ouvrir DevTools → Application → Cookies → supprimer tous les cookies du domaine, puis tenter une action (ex. sauvegarder un formulaire) → redirection vers login, pas de crash silencieux ni page blanche
 
